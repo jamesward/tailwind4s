@@ -1,0 +1,19 @@
+# tw"…" compiles to its string, and the stylesheet has its classes and the plain string's, nothing else
+> compile
+> Compile/resources
+> has tailwind.css .bg-red-500 48rem 32rem .text-sky-300 !.bg-red-400 !#123456
+# and runs without the library: it's only the compiler's (Provided), so a reference to it would fail here
+> run
+
+# a class Tailwind doesn't have is a compile error
+$ copy-file changes/Typo.scala src/main/scala/Typo.scala
+-> compile
+$ delete src/main/scala/Typo.scala
+
+# a theme of the project's own, from a stylesheet it imports: its color checks, and is in the stylesheet
+$ copy-file changes/tailwind.css src/main/tailwind/tailwind.css
+$ copy-file changes/brand.css src/main/tailwind/_brand.css
+$ copy-file changes/Brand.scala src/main/scala/Brand.scala
+> compile
+> Compile/resources
+> has tailwind.css #123456 .bg-brand .bg-red-500

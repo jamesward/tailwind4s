@@ -1,0 +1,9 @@
+/.bsp/
+/.idea/
+/target/
+/project/project
+/project/target
+**/target/
+
+# Agent Skills extracted by the build
+/.kiro/skills/

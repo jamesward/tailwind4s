@@ -1,0 +1,29 @@
+package com.jamesward.tailwind4s.sbt
+
+import zio.*
+import zio.test.*
+
+/** The words that may be classes: a compiled class's string constants, split as Tailwind's scanner splits them. */
+object CandidatesSpec extends ZIOSpecDefault:
+
+  private val marker = "bg-red-500 md:flex max-h-[32rem]"
+
+  def spec = suite("candidates")(
+    test("a class file's string constants, its own among them") {
+      for bytes <- ZIO.attemptBlocking(getClass.getResourceAsStream("CandidatesSpec$.class").readAllBytes())
+      yield assertTrue(Candidates.constants(bytes).exists(_.contains(marker)))
+    },
+    test("what isn't a class file is an error, and a cut one too") {
+      for bytes <- ZIO.attemptBlocking(getClass.getResourceAsStream("CandidatesSpec$.class").readAllBytes())
+      yield assertTrue(
+        Candidates.constants("not a class".getBytes).isLeft,
+        Candidates.constants(bytes.take(40)).left.exists(_.contains("cut short")),
+      )
+    },
+    test("words: classes with their variants, values and modifiers kept whole, the markup around them split off") {
+      assertTrue(
+        Candidates.words("""<div class="md:flex bg-red-500/25 max-h-[32rem]">hi</div>""") ==
+          Set("div", "class", "md:flex", "bg-red-500/25", "max-h-[32rem]", "hi", "/div"),
+      )
+    },
+  )
