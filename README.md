@@ -28,7 +28,7 @@ library: zio-http's template2, Scalatags, Laminar, or a plain string.
 sbt 2, in `project/plugins.sbt`:
 
 ```scala
-addSbtPlugin("com.jamesward" % "sbt-tailwind4s" % "0.0.1")
+addSbtPlugin("com.jamesward" % "sbt-tailwind4s" % "0.0.2")
 ```
 
 and in the project that has the classes:
