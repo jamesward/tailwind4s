@@ -2,6 +2,8 @@
 > compile
 > Compile/resources
 > has tailwind.css .bg-red-500 48rem 32rem .text-sky-300 !.bg-red-400 !#123456
+# with the arbitrary values and variants whose `,` and `>` are inside their brackets
+> has tailwind.css minmax(0,1fr) :not(pre)
 # and runs without the library: it's only the compiler's (Provided), so a reference to it would fail here
 > run
 

@@ -12,8 +12,27 @@ import scala.annotation.tailrec
 object Candidates:
 
   private val Separators = "[\\s\"'`<>{}=,;]+".r
+  private val Separator = "\"'`<>{}=,;".toSet
 
-  def words(s: String): Set[String] = Separators.split(s).iterator.filter(w => w.nonEmpty && w.length < 200).toSet
+  /**
+   * The words split at the separators, and split at them only outside `[…]` too: an arbitrary value or variant can
+   * have them (`grid-cols-[minmax(0,1fr)_1fr]`, `[&>li]:underline`, `content-['*']`). Both, since a `[` of markup or a
+   * script (`["p-4","flex"]`) isn't a class's.
+   */
+  def words(s: String): Set[String] =
+    (Separators.split(s).iterator ++ bracketed(s)).filter(w => w.nonEmpty && w.length < 200).toSet
+
+  private def bracketed(s: String): List[String] =
+    @tailrec
+    def scan(at: Int, start: Int, depth: Int, found: List[String]): List[String] =
+      if at == s.length then s.substring(start) :: found
+      else
+        val c = s.charAt(at)
+        if c.isWhitespace || (depth == 0 && Separator(c)) then scan(at + 1, at + 1, 0, s.substring(start, at) :: found)
+        else if c == '[' then scan(at + 1, start, depth + 1, found)
+        else if c == ']' && depth > 0 then scan(at + 1, start, depth - 1, found)
+        else scan(at + 1, start, depth, found)
+    scan(0, 0, 0, Nil)
 
   /** A class file's UTF-8 constants (JVMS 4.4), the strings among them; an error for what isn't a class file. */
   def constants(bytes: Array[Byte]): Either[String, List[String]] =

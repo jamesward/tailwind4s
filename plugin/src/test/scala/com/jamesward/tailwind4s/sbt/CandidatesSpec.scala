@@ -26,4 +26,15 @@ object CandidatesSpec extends ZIOSpecDefault:
           Set("div", "class", "md:flex", "bg-red-500/25", "max-h-[32rem]", "hi", "/div"),
       )
     },
+    test("words: an arbitrary value or variant kept whole with the separators it has") {
+      val found = Candidates.words(
+        """<li class="lg:grid-cols-[minmax(0,1fr)_22rem] [&_:not(pre)>code]:bg-red-500 after:content-['*'] [&[data-x=y]]:flex">""")
+      assertTrue(
+        Set("lg:grid-cols-[minmax(0,1fr)_22rem]", "[&_:not(pre)>code]:bg-red-500", "after:content-['*']",
+          "[&[data-x=y]]:flex").subsetOf(found),
+      )
+    },
+    test("words: a script's array literal still gives its classes") {
+      assertTrue(Set("p-4", "flex").subsetOf(Candidates.words("""cls(["p-4","flex"])""")))
+    },
   )
