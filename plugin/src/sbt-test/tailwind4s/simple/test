@@ -5,6 +5,10 @@
 # and runs without the library: it's only the compiler's (Provided), so a reference to it would fail here
 > run
 
+# classes Tailwind takes but leaves out of its class list compile too
+$ copy-file changes/Legacy.scala src/main/scala/Legacy.scala
+> compile
+
 # a class Tailwind doesn't have is a compile error
 $ copy-file changes/Typo.scala src/main/scala/Typo.scala
 -> compile

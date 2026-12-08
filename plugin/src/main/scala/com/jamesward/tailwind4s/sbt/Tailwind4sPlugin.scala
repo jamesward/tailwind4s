@@ -52,8 +52,9 @@ object Tailwind4sPlugin extends AutoPlugin:
     tailwind4sTailwindVersion := Versions.tailwind,
     libraryDependencies ++= Seq(
       "org.webjars.npm" % "tailwindcss" % tailwind4sTailwindVersion.value % Tailwind,
-      // only the compiler needs it: `tw"…"` compiles to its string
-      "com.jamesward" %% "tailwind4s" % Versions.tailwind4s % Provided,
+      // only the compiler needs it: `tw"…"` compiles to its string. Its JVM jar on every platform (Scala.js too): the
+      // macro runs in the compiler, and nothing of it is left to link
+      "com.jamesward" % "tailwind4s_3" % Versions.tailwind4s % Provided,
     ),
     tailwind4sSource := (Compile / sourceDirectory).value / "tailwind",
     tailwind4sTarget := (Compile / resourceManaged).value / "public",

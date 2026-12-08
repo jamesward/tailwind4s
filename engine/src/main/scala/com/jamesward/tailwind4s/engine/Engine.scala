@@ -66,12 +66,20 @@ object Engine:
     def ok(candidates: js.Array[String]): js.Array[Boolean] = ds.candidatesToCss(candidates).map(_ != null)
     val roots = js.Array.from(ds.utilities.keys("functional"))
     val takes = ok(roots.flatMap(r => js.Array(r + "-37", r + "-3.25", r + "-3/7")))
+    // Tailwind's class list leaves out some it takes: static utilities and functional ones alone, legacy names among
+    // them (`rounded`, `blur`, `break-words`)
+    val listed = ds.getClassList()
+    val names = js.Dictionary[Boolean]()
+    listed.foreach(c => names(c._1) = true)
+    val unlisted = js.Array.from(ds.utilities.keys("static")).concat(roots).filter(n => !names.contains(n))
+    val alone = ok(unlisted)
+    val extra = unlisted.zipWithIndex.filter((_, i) => alone(i)).map((n, _) => js.Tuple2(n, js.Array[String]()))
     val entries = ds.getVariants()
     val tries = ok(entries.flatMap: v =>
       val value = (x: String) => (if v.hasDash then v.name + "-" else v.name) + x + ":flex"
       js.Array(v.name + ":flex", value("[x]"), value("zz"), value("3"), value("hover")))
     new DesignOut:
-      val classes = ds.getClassList().map(c => js.Tuple2(c._1, c._2.modifiers))
+      val classes = listed.map(c => js.Tuple2(c._1, c._2.modifiers)).concat(extra)
       val utilities = roots.zipWithIndex.map((r, i) =>
         new UtilityOut:
           val root = r

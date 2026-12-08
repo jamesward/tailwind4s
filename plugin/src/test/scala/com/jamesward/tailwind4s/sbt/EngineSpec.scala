@@ -62,6 +62,8 @@ object EngineSpec extends ZIOSpecDefault:
       for d <- ZIO.service[Design]
       yield assertTrue(
         d.classes.size > 10000, d.classes("bg-red-500").contains("25"), d.classes("w-1/2").isEmpty,
+        // ones Tailwind takes but doesn't list
+        d.classes.contains("rounded"), d.classes.contains("break-words"), d.classes.contains("blur"),
         d.utilities("p") == Design.Accepts(integers = true, decimals = true, fractions = false),
         d.utilities("w").fractions, !d.utilities("tracking").integers,
         d.variants("hover").alone, !d.variants("min").alone, d.variants("min").values("md"), d.variants("min").arbitrary,
@@ -102,7 +104,9 @@ object EngineSpec extends ZIOSpecDefault:
                     val p = if v.dash then s"${v.name}-" else v.name
                     (s"${v.name}:flex" :: List("[x]", "zz", "3", "hover", "md", "data-[x]").map(x => s"$p$x:flex")) ++
                       v.values.toList.sorted.take(3).map(x => s"$p$x:flex")
-        corpus  = utils ++ vars
+        // every static utility, and every functional one alone (`rounded`)
+        alone   = d.utilities.keys.toList.sorted ++ d.classes.keys.filterNot(_.contains('-')).toList.sorted
+        corpus  = utils ++ vars ++ alone
         theirs <- ZIO.attemptBlocking(e.accepts(Input, t, corpus)).flatMap(r => ZIO.fromEither(r).mapError(IllegalStateException(_)))
       yield
         val verdicts = corpus.zip(theirs).map((c, taken) => (c, Check.candidate(d, c).isRight, taken))
