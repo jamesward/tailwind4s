@@ -1,5 +1,8 @@
 # tailwind4s
 
+[![javadocs.dev](https://www.javadocs.dev/com.jamesward/tailwind4s_3/badge.svg)](https://www.javadocs.dev/com.jamesward/tailwind4s_3/latest)
+[![javadocs.dev](https://www.javadocs.dev/com.jamesward/sbt-tailwind4s_sbt2_3/badge.svg)](https://www.javadocs.dev/com.jamesward/sbt-tailwind4s_sbt2_3/latest)
+
 Type-safe [Tailwind CSS](https://tailwindcss.com) 4 for Scala 3: classes written as Tailwind writes them, checked
 when the code compiles against the project's own Tailwind theme, and the CSS for just the classes the code uses,
 compiled by Tailwind itself in the build. No Node, no Tailwind CLI, nothing compiled in the browser.
@@ -26,7 +29,7 @@ library: zio-http's template2, Scalatags, Laminar, or a plain string.
 sbt 2, in `project/plugins.sbt`:
 
 ```scala
-addSbtPlugin("com.jamesward" % "sbt-tailwind4s" % "<version>")
+addSbtPlugin("com.jamesward" % "sbt-tailwind4s" % "0.0.1")
 ```
 
 and in the project that has the classes:
