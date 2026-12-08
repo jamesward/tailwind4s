@@ -77,31 +77,56 @@ object Tailwind4sPlugin extends AutoPlugin:
       val file = out.resolve(Design.Resource)
       if !Files.exists(file) then IO.write(file.toFile, text)
       out.toFile,
-    Compile / unmanagedClasspath += Def.uncached:
-      Attributed.blank[xsbti.HashedVirtualFileRef](fileConverter.value.toVirtualFile(tailwind4sDesign.value.toPath)),
+    Compile / unmanagedClasspath += Def.uncached(designEntry.value),
+    // Test's scalacOptions are Compile's, but not its unmanagedClasspath
+    Test / unmanagedClasspath += Def.uncached(designEntry.value),
     Compile / scalacOptions += s"-Xmacro-settings:tailwind4s.design=${tailwind4sDesign.value.getName}",
     tailwind4sScan := Def.uncached:
       (Compile / compile).value
       (Compile / classDirectory).value +: (Compile / unmanagedResources).value.filter(f => TextExtensions(f.ext)),
     tailwind4sCompile / skip := false,
-    tailwind4sCompile := Def.uncached:
-      if (tailwind4sCompile / skip).value then Nil
+    tailwind4sCompile := Def.uncached(sheets(Compile).value),
+    Compile / resourceGenerators += tailwind4sCompile.taskValue,
+    // Test's stylesheets, in Test's resources, ahead of Compile's on its classpath: what its classes add to Compile's,
+    // for what runs there (a dev server, a browser test), and nothing of them in Compile's
+    Test / tailwind4sTarget := testTarget.value,
+    Test / tailwind4sScan := Def.uncached:
+      (Test / compile).value
+      ((Test / classDirectory).value +: (Test / unmanagedResources).value.filter(f => TextExtensions(f.ext))) ++
+        (Compile / tailwind4sScan).value,
+    Test / tailwind4sCompile := Def.uncached(sheets(Test).value),
+    Test / resourceGenerators += (Test / tailwind4sCompile).taskValue,
+  )
+
+  /** Compile's tailwind4sTarget, under Test's resourceManaged: the same resource path. */
+  private def testTarget = Def.setting:
+    val main = (Compile / tailwind4sTarget).value
+    IO.relativize((Compile / resourceManaged).value, main)
+      .fold((Test / resourceManaged).value / main.getName)((Test / resourceManaged).value / _)
+
+  private def designEntry = Def.task:
+    Def.uncached:
+      Attributed.blank[xsbti.HashedVirtualFileRef](fileConverter.value.toVirtualFile(tailwind4sDesign.value.toPath))
+
+  /** Compiles the stylesheets for `config`'s classes into its `tailwind4sTarget`. */
+  private def sheets(config: Configuration) = Def.task:
+    Def.uncached:
+      if (config / tailwind4sCompile / skip).value then Nil
       else
         val log = streams.value.log
         val tailwind = extracted(update.value, target.value / "tailwind4s", tailwind4sTailwindVersion.value, log)
-        val used = candidates(tailwind4sScan.value, log)
+        val used = candidates((config / tailwind4sScan).value, log)
+        val dir = (config / tailwind4sTarget).value
         val sheets = inputs(tailwind4sSource.value) match
           case Seq() => Seq(tailwind4sTheme.value)
           case some  => some
         sheets.map: sheet =>
-          val out = tailwind4sTarget.value / sheet.getName
+          val out = dir / sheet.getName
           val css = engine(tailwind).flatMap(_.build(IO.read(sheet), sheet.toPath.getParent, used))
             .fold(e => fail(s"compiling $sheet failed: $e"), identity)
           // written only when it changed, so a watcher doesn't see a change that isn't one
           if !out.exists || IO.read(out) != css then IO.write(out, css)
-          out,
-    Compile / resourceGenerators += tailwind4sCompile.taskValue,
-  )
+          out
 
   /** The resources whose words may be classes: templates and scripts. */
   private val TextExtensions = Set("html", "htm", "js", "mjs", "ts", "jsx", "tsx", "svg", "vue", "md")

@@ -5,6 +5,16 @@
 # and runs without the library: it's only the compiler's (Provided), so a reference to it would fail here
 > run
 
+# test code's classes are checked, and are in Test's stylesheet (with Compile's), which its classpath finds first;
+# none of them in Compile's
+> Test/resources
+> testHas tailwind.css .bg-lime-500 .bg-red-500 .text-sky-300
+> has tailwind.css !bg-lime
+> Test/runMain devSheet
+$ copy-file changes/TestTypo.scala src/test/scala/TestTypo.scala
+-> Test/compile
+$ delete src/test/scala/TestTypo.scala
+
 # classes Tailwind takes but leaves out of its class list compile too
 $ copy-file changes/Legacy.scala src/main/scala/Legacy.scala
 > compile

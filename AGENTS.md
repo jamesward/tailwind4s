@@ -36,7 +36,8 @@ unavailable, say so and use `./sbta <command>`. Logs: `project/target/sbta/mcp.l
   (`candidatesToCss`) on a corpus and on every functional utility and variant with each kind of value, the CSS, and a
   theme of a project's own. The scripted test `plugin/src/sbt-test/tailwind4s/simple` covers the plugin in a real
   sbt: the CSS of the used classes only, a typo failing the compile, a project theme, classes Tailwind takes but
-  doesn't list (`rounded`), and `run` without the library. `plugin/src/sbt-test/tailwind4s/client` covers a server
+  doesn't list (`rounded`), `run` without the library, and
+  test code's classes (checked, and in Test's stylesheet only, which `Test/runMain` finds first). `plugin/src/sbt-test/tailwind4s/client` covers a server
   with a client (a Scala.js one's the same): the client checked against the server's theme without a stylesheet of
   its own (`tailwind4sCompile / skip`), and its classes in the server's stylesheet (`tailwind4sScan`). sbt 2 puts
   every project's output under the root's `target/out/`.
@@ -58,6 +59,9 @@ unavailable, say so and use `./sbta <command>`. Logs: `project/target/sbta/mcp.l
 - Tailwind's class list (`getClassList`) leaves out some classes it takes: static utilities and functional ones alone,
   legacy names among them (`rounded`, `blur`, `break-words`, `flex-grow`). The engine adds each that `candidatesToCss`
   takes, alone.
+- Test gets the design on its own `unmanagedClasspath` (sbt doesn't give it Compile's; its `scalacOptions` are
+  Compile's) and its own stylesheet, `Test / tailwind4sCompile`: the Test classes and Compile's `tailwind4sScan`, at
+  Compile's target path under `Test / resourceManaged`, which Test's classpath has ahead of Compile's.
 - The plugin's task keys are `@transient`: they're files a build adds to (`tailwind4sScan += …`), and sbt 2 refuses
   to cache a `File` result.
 - The plugin adds the library as `tailwind4s_3` (not `%%`), so a Scala.js project gets the JVM jar the macro runs

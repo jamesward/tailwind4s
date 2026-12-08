@@ -70,7 +70,16 @@ code moves to `tw"…"` a class at a time. It also has the CSS for the classes i
 | `tailwind4sTarget` | `Compile / resourceManaged / "public"` | Where they go on the classpath |
 | `tailwind4sTheme` | the one stylesheet, or Tailwind's default | The stylesheet `tw"…"` is checked against (set it when there are several) |
 | `tailwind4sScan` | the compiled classes, and `Compile / unmanagedResources`' text files | Where the classes are: class directories (their string constants) and text files |
-| `tailwind4sCompile / skip` | `false` | `true` checks the classes without compiling a stylesheet |
+| `tailwind4sCompile / skip` | `false` | `true` checks the classes without compiling a stylesheet (main and Test) |
+| `Test / tailwind4sTarget` | `tailwind4sTarget`'s path under `Test / resourceManaged` | Where Test's stylesheets go |
+
+## Test code
+
+Test sources get the same check: `tw"…"` works in `src/test` too, against the same theme. `Test/resources` compiles
+Test's own stylesheet, with the classes of the main code and of the test code, into `Test / resourceManaged` at the
+same path (`public/tailwind.css` by default). Test's classpath has it ahead of the main one, so what runs there (a dev
+server in `src/test`, a browser test) gets the classes of both, while the packaged stylesheet has only the main code's.
+Test's `tailwind4sScan` is its own classes and text resources and the main `tailwind4sScan`.
 
 ## Scala.js
 
