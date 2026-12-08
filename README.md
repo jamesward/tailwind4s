@@ -1,6 +1,5 @@
 # tailwind4s
 
-[![javadocs.dev](https://www.javadocs.dev/com.jamesward/tailwind4s_3/badge.svg)](https://www.javadocs.dev/com.jamesward/tailwind4s_3/latest)
 [![javadocs.dev](https://www.javadocs.dev/com.jamesward/sbt-tailwind4s_sbt2_3/badge.svg)](https://www.javadocs.dev/com.jamesward/sbt-tailwind4s_sbt2_3/latest)
 
 Type-safe [Tailwind CSS](https://tailwindcss.com) 4 for Scala 3: classes written as Tailwind writes them, checked
