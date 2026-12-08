@@ -69,6 +69,39 @@ code moves to `tw"…"` a class at a time. It also has the CSS for the classes i
 | `tailwind4sSource` | `src/main/tailwind` | The stylesheets to compile |
 | `tailwind4sTarget` | `Compile / resourceManaged / "public"` | Where they go on the classpath |
 | `tailwind4sTheme` | the one stylesheet, or Tailwind's default | The stylesheet `tw"…"` is checked against (set it when there are several) |
+| `tailwind4sScan` | the compiled classes, and `Compile / unmanagedResources`' text files | Where the classes are: class directories (their string constants) and text files |
+| `tailwind4sCompile / skip` | `false` | `true` checks the classes without compiling a stylesheet |
+
+## Scala.js
+
+`tw"…"` works in a Scala.js project as well. The macro runs in the compiler and leaves only the string, so the
+plugin adds the library's JVM jar there too, and there's nothing of it to link.
+
+A server that serves a Scala.js client usually wants one stylesheet with the classes of both: the server's pages and
+the client's script. Enable the plugin in both projects. Check the client's classes against the server's theme without
+compiling a stylesheet there, and add the client's classes to what the server's stylesheet scans:
+
+```scala
+lazy val client = (project in file("client"))
+  .enablePlugins(ScalaJSPlugin, Tailwind4sPlugin)
+  .settings(
+    // checked against the server's theme; its CSS is in the server's stylesheet
+    tailwind4sSource := (LocalRootProject / baseDirectory).value / "server" / "src" / "main" / "tailwind",
+    tailwind4sCompile / skip := true,
+  )
+
+lazy val server = (project in file("server"))
+  .enablePlugins(Tailwind4sPlugin)
+  .settings(
+    // the client's classes too: Scala.js compiles class files beside its IR, with the same string constants
+    tailwind4sScan += (client / Compile / classDirectory).value,
+    tailwind4sScan := tailwind4sScan.dependsOn(client / Compile / compile).value,
+  )
+```
+
+The client's linked script works too, as a text file in `tailwind4sScan`, for a build that already makes it a
+resource of the server. Link it for release (`fullLinkJS`), not `fastLinkJS`. The scripted test
+`plugin/src/sbt-test/tailwind4s/client` covers this layout.
 
 ## How it works
 

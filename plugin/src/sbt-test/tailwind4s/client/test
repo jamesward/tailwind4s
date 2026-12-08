@@ -1,0 +1,5 @@
+# the server's stylesheet has its classes and the client's; the client compiles none
+> server/Compile/resources
+> has target/out/jvm/scala-3.10.1/server/resource_managed/main/public/tailwind.css .bg-red-500 .text-sky-300 .rounded !.bg-red-400
+> client/Compile/resources
+-$ exists target/out/jvm/scala-3.10.1/client/resource_managed/main/public/tailwind.css

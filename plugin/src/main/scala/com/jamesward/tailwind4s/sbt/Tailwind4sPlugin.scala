@@ -22,15 +22,17 @@ object Tailwind4sPlugin extends AutoPlugin:
   // enabled by a project (`enablePlugins(Tailwind4sPlugin)`): it loads GraalJS, which a project without classes needn't
   override def requires = JvmPlugin
 
+  // the tasks are files a build adds to (`tailwind4sScan += …`), not results to cache
   object autoImport:
     val Tailwind = config("tailwind").hide
 
     val tailwind4sTailwindVersion = settingKey[String]("The Tailwind version (its tailwindcss WebJar)")
     val tailwind4sSource = settingKey[File]("The stylesheets to compile: each *.css here not starting with _")
     val tailwind4sTarget = settingKey[File]("Where the compiled stylesheets go: a resource directory")
-    val tailwind4sTheme = taskKey[File]("The stylesheet whose theme tw\"…\" is checked against")
-    val tailwind4sDesign = taskKey[File]("What the theme accepts, for the tw\"…\" macro: a classpath directory")
-    val tailwind4sCompile = taskKey[Seq[File]]("Compiles the stylesheets for the classes the code and resources use")
+    @transient val tailwind4sTheme = taskKey[File]("The stylesheet whose theme tw\"…\" is checked against")
+    @transient val tailwind4sDesign = taskKey[File]("What the theme accepts, for the tw\"…\" macro: a classpath directory")
+    @transient val tailwind4sScan = taskKey[Seq[File]]("Where the classes are: compiled classes' directories (their string constants) and text files")
+    @transient val tailwind4sCompile = taskKey[Seq[File]]("Compiles the stylesheets for the classes in tailwind4sScan (skip it to only check them)")
 
   import autoImport.*
 
@@ -78,22 +80,26 @@ object Tailwind4sPlugin extends AutoPlugin:
     Compile / unmanagedClasspath += Def.uncached:
       Attributed.blank[xsbti.HashedVirtualFileRef](fileConverter.value.toVirtualFile(tailwind4sDesign.value.toPath)),
     Compile / scalacOptions += s"-Xmacro-settings:tailwind4s.design=${tailwind4sDesign.value.getName}",
-    tailwind4sCompile := Def.uncached:
-      val log = streams.value.log
-      val tailwind = extracted(update.value, target.value / "tailwind4s", tailwind4sTailwindVersion.value, log)
+    tailwind4sScan := Def.uncached:
       (Compile / compile).value
-      val texts = (Compile / unmanagedResources).value.filter(f => TextExtensions(f.ext))
-      val used = candidates((Compile / classDirectory).value, texts, log)
-      val sheets = inputs(tailwind4sSource.value) match
-        case Seq() => Seq(tailwind4sTheme.value)
-        case some  => some
-      sheets.map: sheet =>
-        val out = tailwind4sTarget.value / sheet.getName
-        val css = engine(tailwind).flatMap(_.build(IO.read(sheet), sheet.toPath.getParent, used))
-          .fold(e => fail(s"compiling $sheet failed: $e"), identity)
-        // written only when it changed, so a watcher doesn't see a change that isn't one
-        if !out.exists || IO.read(out) != css then IO.write(out, css)
-        out,
+      (Compile / classDirectory).value +: (Compile / unmanagedResources).value.filter(f => TextExtensions(f.ext)),
+    tailwind4sCompile / skip := false,
+    tailwind4sCompile := Def.uncached:
+      if (tailwind4sCompile / skip).value then Nil
+      else
+        val log = streams.value.log
+        val tailwind = extracted(update.value, target.value / "tailwind4s", tailwind4sTailwindVersion.value, log)
+        val used = candidates(tailwind4sScan.value, log)
+        val sheets = inputs(tailwind4sSource.value) match
+          case Seq() => Seq(tailwind4sTheme.value)
+          case some  => some
+        sheets.map: sheet =>
+          val out = tailwind4sTarget.value / sheet.getName
+          val css = engine(tailwind).flatMap(_.build(IO.read(sheet), sheet.toPath.getParent, used))
+            .fold(e => fail(s"compiling $sheet failed: $e"), identity)
+          // written only when it changed, so a watcher doesn't see a change that isn't one
+          if !out.exists || IO.read(out) != css then IO.write(out, css)
+          out,
     Compile / resourceGenerators += tailwind4sCompile.taskValue,
   )
 
@@ -105,13 +111,18 @@ object Tailwind4sPlugin extends AutoPlugin:
   private def inputs(dir: File): Seq[File] =
     (dir * (GlobFilter("*.css") -- GlobFilter("_*"))).get().sorted
 
-  /** The words of the compiled classes' string constants and of the text resources; an unreadable file is logged. */
-  private def candidates(classes: File, texts: Seq[File], log: Logger): Set[String] =
-    val fromClasses = (classes ** "*.class").get().flatMap: f =>
+  /**
+   * The words of the string constants of the class files in `scan` (a directory's, or one) and of its other files;
+   * an unreadable class file is logged.
+   */
+  private def candidates(scan: Seq[File], log: Logger): Set[String] =
+    val (dirs, files) = scan.filter(_.exists).partition(_.isDirectory)
+    val classes = dirs.flatMap(d => (d ** "*.class").get()) ++ files.filter(_.ext == "class")
+    val fromClasses = classes.flatMap: f =>
       Candidates.constants(IO.readBytes(f)) match
         case Right(strings) => strings.flatMap(Candidates.words)
         case Left(e)        => log.warn(s"tailwind4s: skipped $f: $e"); Nil
-    fromClasses.toSet ++ texts.flatMap(t => Candidates.words(IO.read(t)))
+    fromClasses.toSet ++ files.filterNot(_.ext == "class").flatMap(t => Candidates.words(IO.read(t)))
 
   /** The `tailwindcss` package of the WebJar, extracted once a version. */
   private def extracted(report: UpdateReport, dir: File, version: String, log: Logger): Path =

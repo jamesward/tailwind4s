@@ -35,7 +35,11 @@ unavailable, say so and use `./sbta <command>`. Logs: `project/target/sbta/mcp.l
   Tailwind (the test classpath's WebJar): the design it exports, the check's agreement with Tailwind's own verdict
   (`candidatesToCss`) on a corpus and on every functional utility and variant with each kind of value, the CSS, and a
   theme of a project's own. The scripted test `plugin/src/sbt-test/tailwind4s/simple` covers the plugin in a real
-  sbt: the CSS of the used classes only, a typo failing the compile, a project theme, and `run` without the library.
+  sbt: the CSS of the used classes only, a typo failing the compile, a project theme, classes Tailwind takes but
+  doesn't list (`rounded`), and `run` without the library. `plugin/src/sbt-test/tailwind4s/client` covers a server
+  with a client (a Scala.js one's the same): the client checked against the server's theme without a stylesheet of
+  its own (`tailwind4sCompile / skip`), and its classes in the server's stylesheet (`tailwind4sScan`). sbt 2 puts
+  every project's output under the root's `target/out/`.
 - Tailwind upgrades: bump `Versions.tailwind` (`project/Versions.scala`) and run the full validation. The design comes
   from Tailwind's `__unstable__loadDesignSystem`, an internal API: `EngineSpec` is what catches a change to it.
 
@@ -51,6 +55,13 @@ unavailable, say so and use `./sbta <command>`. Logs: `project/target/sbta/mcp.l
   `Engine.call` runs an empty evaluation after invoking it.
 - One `Engine` (a GraalJS context, about 2 s to load) per extracted Tailwind for the sbt session, called one call at a
   time.
+- Tailwind's class list (`getClassList`) leaves out some classes it takes: static utilities and functional ones alone,
+  legacy names among them (`rounded`, `blur`, `break-words`, `flex-grow`). The engine adds each that `candidatesToCss`
+  takes, alone.
+- The plugin's task keys are `@transient`: they're files a build adds to (`tailwind4sScan += …`), and sbt 2 refuses
+  to cache a `File` result.
+- The plugin adds the library as `tailwind4s_3` (not `%%`), so a Scala.js project gets the JVM jar the macro runs
+  from; there's no Scala.js artifact.
 
 ## Maintenance
 
