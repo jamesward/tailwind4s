@@ -37,7 +37,7 @@ unavailable, say so and use `./sbta <command>`. Logs: `project/target/sbta/mcp.l
   theme of a project's own. The scripted test `plugin/src/sbt-test/tailwind4s/simple` covers the plugin in a real
   sbt: the CSS of the used classes only, a typo failing the compile, a project theme, classes Tailwind takes but
   doesn't list (`rounded`), `run` without the library, and
-  test code's classes (checked, and in Test's stylesheet only, which `Test/runMain` finds first). `plugin/src/sbt-test/tailwind4s/client` covers a server
+  test code's classes (checked, and in Test's stylesheet only, which `Test/runMain` finds first). `plugin/src/sbt-test/tailwind4s/generated` covers a Scala.js client's linked script as a resource of the server (sbt-scalajs, from Maven Central): its classes are in the stylesheet from a clean build through an aggregate's `test`. `plugin/src/sbt-test/tailwind4s/client` covers a server
   with a client (a Scala.js one's the same): the client checked against the server's theme without a stylesheet of
   its own (`tailwind4sCompile / skip`), and its classes in the server's stylesheet (`tailwind4sScan`). sbt 2 puts
   every project's output under the root's `target/out/`.

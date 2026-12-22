@@ -69,7 +69,7 @@ code moves to `tw"…"` a class at a time. It also has the CSS for the classes i
 | `tailwind4sSource` | `src/main/tailwind` | The stylesheets to compile |
 | `tailwind4sTarget` | `Compile / resourceManaged / "public"` | Where they go on the classpath |
 | `tailwind4sTheme` | the one stylesheet, or Tailwind's default | The stylesheet `tw"…"` is checked against (set it when there are several) |
-| `tailwind4sScan` | the compiled classes, and `Compile / unmanagedResources`' text files | Where the classes are: class directories (their string constants) and text files |
+| `tailwind4sScan` | the compiled classes, and the text files of `Compile / unmanagedResourceDirectories` (listed when it runs, after what `Compile / unmanagedResources` depends on) | Where the classes are: class directories (their string constants) and text files |
 | `tailwind4sCompile / skip` | `false` | `true` checks the classes without compiling a stylesheet (main and Test) |
 | `Test / tailwind4sTarget` | `tailwind4sTarget`'s path under `Test / resourceManaged` | Where Test's stylesheets go |
 
@@ -108,9 +108,23 @@ lazy val server = (project in file("server"))
   )
 ```
 
-The client's linked script works too, as a text file in `tailwind4sScan`, for a build that already makes it a
-resource of the server. Link it for release (`fullLinkJS`), not `fastLinkJS`. The scripted test
-`plugin/src/sbt-test/tailwind4s/client` covers this layout.
+The scripted test `plugin/src/sbt-test/tailwind4s/client` covers this layout.
+
+The client's linked script works too, for a build that already makes it a resource of the server: the scan reads the
+text files of the server's resource directories when it runs, after what `Compile / unmanagedResources` depends on.
+Link it for release (`fullLinkJS`), not `fastLinkJS`:
+
+```scala
+lazy val server = (project in file("server"))
+  .enablePlugins(Tailwind4sPlugin)
+  .settings(
+    Compile / unmanagedResourceDirectories +=
+      (client / Compile / fullLinkJS / scalaJSLinkerOutputDirectory).value.getParentFile,
+    Compile / unmanagedResources := (Compile / unmanagedResources).dependsOn(client / Compile / fullLinkJS).value,
+  )
+```
+
+`plugin/src/sbt-test/tailwind4s/generated` covers it, from a clean build through an aggregate's `test`.
 
 ## How it works
 

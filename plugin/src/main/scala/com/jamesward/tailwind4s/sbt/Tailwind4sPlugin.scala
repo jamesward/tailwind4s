@@ -83,7 +83,9 @@ object Tailwind4sPlugin extends AutoPlugin:
     Compile / scalacOptions += s"-Xmacro-settings:tailwind4s.design=${tailwind4sDesign.value.getName}",
     tailwind4sScan := Def.uncached:
       (Compile / compile).value
-      (Compile / classDirectory).value +: (Compile / unmanagedResources).value.filter(f => TextExtensions(f.ext)),
+      // for what it depends on (`unmanagedResources.dependsOn(link)`); its own list can predate them
+      (Compile / unmanagedResources).value
+      (Compile / classDirectory).value +: textResources((Compile / unmanagedResourceDirectories).value),
     tailwind4sCompile / skip := false,
     tailwind4sCompile := Def.uncached(sheets(Compile).value),
     Compile / resourceGenerators += tailwind4sCompile.taskValue,
@@ -92,7 +94,8 @@ object Tailwind4sPlugin extends AutoPlugin:
     Test / tailwind4sTarget := testTarget.value,
     Test / tailwind4sScan := Def.uncached:
       (Test / compile).value
-      ((Test / classDirectory).value +: (Test / unmanagedResources).value.filter(f => TextExtensions(f.ext))) ++
+      (Test / unmanagedResources).value
+      ((Test / classDirectory).value +: textResources((Test / unmanagedResourceDirectories).value)) ++
         (Compile / tailwind4sScan).value,
     Test / tailwind4sCompile := Def.uncached(sheets(Test).value),
     Test / resourceGenerators += (Test / tailwind4sCompile).taskValue,
@@ -127,6 +130,15 @@ object Tailwind4sPlugin extends AutoPlugin:
           // written only when it changed, so a watcher doesn't see a change that isn't one
           if !out.exists || IO.read(out) != css then IO.write(out, css)
           out
+
+  /**
+   * The text files of resource directories, listed when the scan runs: after what it depends on, so a resource another
+   * task writes (a linked Scala.js script) is there. `unmanagedResources`' own list isn't used: sbt 2 makes it in a task
+   * of its own, which `unmanagedResources.dependsOn(link)` doesn't order after the link, so from a clean build the
+   * script was missing from it and its classes from the stylesheet (jev-llm-c4's CI, 2026-12-22).
+   */
+  private def textResources(dirs: Seq[File]): Seq[File] =
+    dirs.flatMap(dir => (dir ** "*").get().filter(f => f.isFile && TextExtensions(f.ext))).distinct.sorted
 
   /** The resources whose words may be classes: templates and scripts. */
   private val TextExtensions = Set("html", "htm", "js", "mjs", "ts", "jsx", "tsx", "svg", "vue", "md")

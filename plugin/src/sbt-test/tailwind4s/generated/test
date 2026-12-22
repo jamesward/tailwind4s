@@ -1,0 +1,3 @@
+# from a clean build, through the aggregate's test: the classes only the linked script uses are in the stylesheet
+> test
+> has target/out/jvm/scala-3.10.1/root/resource_managed/main/public/tailwind.css .bg-red-500 .text-sky-300 .bg-lime-200
