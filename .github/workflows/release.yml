@@ -16,7 +16,8 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: 'sbt'
+
+      - uses: jamesward/better-cache-action@v1
 
       - run: |
           ./sbta 'Test / compile; testFull; plugin/scripted'
