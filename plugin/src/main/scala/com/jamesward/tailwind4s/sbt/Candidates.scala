@@ -20,7 +20,15 @@ object Candidates:
    * script (`["p-4","flex"]`) isn't a class's.
    */
   def words(s: String): Set[String] =
-    (Separators.split(s).iterator ++ bracketed(s)).filter(w => w.nonEmpty && w.length < 200).toSet
+    val found = (Separators.split(s).iterator ++ bracketed(s)).toList
+    (found.iterator ++ found.iterator.flatMap(unescaped)).filter(w => w.nonEmpty && w.length < 200).toSet
+
+  // A string literal's whitespace escapes (`\n`, `\t`, `\r`, `\u0020`): a script's text keeps them as two or more
+  // characters, so `"p-4 flex\n"` has the word `flex\n`. Its parts are words too (an escape is never a class's).
+  private val WhitespaceEscape = """\\(?:[nrtfv]|u000[9aAdD]|u0020|x20)""".r
+
+  private def unescaped(word: String): Iterator[String] =
+    if word.contains('\\') then WhitespaceEscape.split(word).iterator else Iterator.empty
 
   private def bracketed(s: String): List[String] =
     @tailrec

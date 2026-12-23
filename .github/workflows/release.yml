@@ -7,6 +7,8 @@ on:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # Sonatype's publishing can take hours (v0.0.4: about 2), so well past the 30 minutes of a normal job
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
 

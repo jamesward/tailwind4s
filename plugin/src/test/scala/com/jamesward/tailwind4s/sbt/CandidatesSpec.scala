@@ -34,6 +34,10 @@ object CandidatesSpec extends ZIOSpecDefault:
           "[&[data-x=y]]:flex").subsetOf(found),
       )
     },
+    test("words: a string literal's whitespace escapes separate classes, as a script keeps them") {
+      val found = Candidates.words("""console.log("text-sky-300 bg-lime-200\n");el.className="p-4\tflex\u0020grid";""")
+      assertTrue(Set("text-sky-300", "bg-lime-200", "p-4", "flex", "grid").subsetOf(found))
+    },
     test("words: a script's array literal still gives its classes") {
       assertTrue(Set("p-4", "flex").subsetOf(Candidates.words("""cls(["p-4","flex"])""")))
     },
